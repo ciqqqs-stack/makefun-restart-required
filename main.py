@@ -18,6 +18,18 @@ import sys
 
 OUTPUT_PATH = "/output/entry.txt"
 MAX_CHARS = 199
+# Length bands for length_score(): (minimum length, points), best first.
+LENGTH_BANDS = [(150, 10), (120, 6), (90, 3)]
+
+
+def validate_entry(line: str) -> None:
+    """Enforce the brief's hard guarantees before an entry is written."""
+    if "\n" in line:
+        raise ValueError("entry must be a single line")
+    if len(line) > MAX_CHARS:
+        raise ValueError("entry exceeds 199 characters")
+    if line.strip() != line:
+        raise ValueError("no leading/trailing whitespace")
 
 # --------------------------------------------------------------------------
 # Fragment banks.
@@ -107,12 +119,9 @@ def length_score(line: str) -> int:
     n = len(line)
     if n > MAX_CHARS:
         return -1000  # hard disqualifier, filtered out before scoring too
-    if 150 <= n <= MAX_CHARS:
-        return 10
-    if 120 <= n < 150:
-        return 6
-    if 90 <= n < 120:
-        return 3
+    for minimum, points in LENGTH_BANDS:
+        if n >= minimum:
+            return points
     return 0
 
 
@@ -163,9 +172,7 @@ def main() -> int:
     winner = pick_winner(candidates)
 
     # Hard guarantees required by the brief, checked before writing.
-    assert "\n" not in winner, "entry must be a single line"
-    assert len(winner) <= MAX_CHARS, "entry exceeds 199 characters"
-    assert winner.strip() == winner, "no leading/trailing whitespace"
+    validate_entry(winner)
 
     os.makedirs(os.path.dirname(OUTPUT_PATH), exist_ok=True)
     with open(OUTPUT_PATH, "w", encoding="utf-8") as handle:
